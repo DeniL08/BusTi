@@ -1,98 +1,94 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KarticaLinije } from '../components/kartica-linije';
+import { colors, spacing } from '../theme';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const LINIJE = [
+  { id: '1', stevilka: '6', relacija: 'Črnuče – Dolgi most', prihodMinut: 4, zamudaMinut: 0, odpovedan: false },
+  { id: '2', stevilka: '11', relacija: 'Ježica – Zalog', prihodMinut: 12, zamudaMinut: 7, odpovedan: false },
+  { id: '3', stevilka: '20', relacija: 'Fužine – Nove Stožice', prihodMinut: 0, zamudaMinut: 0, odpovedan: true },
+  { id: '4', stevilka: '1', relacija: 'Vižmarje – Mestni log', prihodMinut: 2, zamudaMinut: 0, odpovedan: false },
+];
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function ZacetniZaslon() {
+  const router = useRouter();
+  const [samoAktivni, setSamoAktivni] = useState(false);
+
+  const prikazaneLinije = samoAktivni
+    ? LINIJE.filter((linija) => !linija.odpovedan)
+    : LINIJE;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <ScrollView style={styles.zaslon} contentContainerStyle={styles.vsebina}>
+      <Text style={styles.podnaslov}>Postajališče: Bavarski dvor</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <Pressable
+        style={styles.filterGumb}
+        onPress={() => setSamoAktivni(!samoAktivni)}
+      >
+        <Text style={styles.filterText}>
+          {samoAktivni ? 'Prikaži vse vožnje' : 'Skrij odpovedane vožnje'}
+        </Text>
+      </Pressable>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      <View style={styles.seznam}>
+        {prikazaneLinije.map((linija) => (
+          <KarticaLinije
+            key={linija.id}
+            stevilka={linija.stevilka}
+            relacija={linija.relacija}
+            prihodMinut={linija.prihodMinut}
+            zamudaMinut={linija.zamudaMinut}
+            odpovedan={linija.odpovedan}
+            onPress={() =>
+              router.push({
+                pathname: '/podrobnosti' as never,
+                params: {
+                  stevilka: linija.stevilka,
+                  relacija: linija.relacija,
+                  prihodMinut: String(linija.prihodMinut),
+                  zamudaMinut: String(linija.zamudaMinut),
+                  odpovedan: linija.odpovedan ? '1' : '0',
+                },
+              })
+            }
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  zaslon: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: colors.background,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  vsebina: {
+    padding: spacing.md,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  podnaslov: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.text,
+    marginBottom: spacing.md,
   },
-  title: {
-    textAlign: 'center',
+  filterGumb: {
+    backgroundColor: colors.card,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignSelf: 'flex-start',
+    marginBottom: spacing.md,
   },
-  code: {
-    textTransform: 'uppercase',
+  filterText: {
+    color: colors.primary,
+    fontWeight: '600',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  seznam: {
+    marginTop: 4,
   },
 });
